@@ -9,7 +9,7 @@ Q.forEach((x, i) => {
   assert.ok(Number.isInteger(x.a) && x.a >= 0 && x.a < x.o.length, `Q${i + 1}: correct index out of range`);
   assert.equal(new Set(x.o).size, x.o.length, `Q${i + 1}: duplicate options`);
 });
-const ANSWERS = ['Die Preise steigen, und das Geld ist weniger wert.', '11. Januar 1923', '201 Milliarden Mark', '4,2 Billionen Mark', 'Unter anderem, um die Löhne der streikenden Beschäftigten im Ruhrgebiet zu bezahlen.', 'Menschen mit Schulden oder Sachwerten (Land, Häuser) und der Staat', 'Sparerinnen und Sparer, Rentnerinnen und Rentner sowie Arbeiterinnen und Arbeiter', 'Die Rentenmark, 15. November 1923', 'Eine Billion', '15,4 Pfennige'];
+const ANSWERS = ['Einen anhaltenden Anstieg des Preisniveaus bei sinkender Kaufkraft des Geldes.', '11. Januar 1923', '201 Milliarden Mark', '4,2 Billionen Mark', 'Unter anderem zur Finanzierung der Löhne der streikenden Beschäftigten im Ruhrgebiet.', 'Menschen mit Schulden oder Sachwerten (Land, Häuser) und der Staat', 'Sparerinnen und Sparer, Rentnerinnen und Rentner sowie Arbeiterinnen und Arbeiter', 'Die Einführung der Rentenmark am 15. November 1923', 'Eine Billion zu eins', '15,4 Pfennige'];
 Q.forEach((x, i) => assert.equal(x.o[x.a], ANSWERS[i], `Q${i + 1}: wrong correct answer`));
 assert.equal(quizScore([]), 0, 'no answers = 0 points');
 assert.equal(quizScore(Q.map(x => x.a)), 10, 'all right = 10 points');

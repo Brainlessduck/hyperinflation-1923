@@ -64,9 +64,9 @@
   if (pk) {
     var big = $('[data-big]', pk), digits = $('[data-digits]', pk), cap = $('[data-cap]', pk), stamp = $('[data-end]', pk), mbtn = $$('[data-m]', pk);
     var MONTHS = [
-      { v: 1.5e6, t: 'September 1923: Du gehst in die Bäckerei. Ein Brot kostet:' },
-      { v: 1.74e8, t: 'Oktober 1923: Der Preis hat sich in einem Monat mehr als verhundertfacht. Jetzt kostet ein Brot:' },
-      { v: 2.01e11, t: 'November 1923: Noch einmal mehr als das Tausendfache. Jetzt kostet ein Brot:' }
+      { v: 1.5e6, t: 'September 1923: Ein Gang zur Bäckerei. Ein Brot kostet:' },
+      { v: 1.74e8, t: 'Oktober 1923: Der Preis hat sich binnen eines Monats mehr als verhundertfacht. Ein Brot kostet nun:' },
+      { v: 2.01e11, t: 'November 1923: Erneut mehr als das Tausendfache. Ein Brot kostet nun:' }
     ];
     var shown = MONTHS[0].v, twn = null;
     var sig3 = function (v) { var f = Math.pow(10, Math.max(Math.floor(Math.log10(v)) - 2, 0)); return Math.round(v / f) * f; };
