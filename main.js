@@ -64,7 +64,7 @@
   if (pk) {
     var big = $('[data-big]', pk), digits = $('[data-digits]', pk), cap = $('[data-cap]', pk), stamp = $('[data-end]', pk), mbtn = $$('[data-m]', pk);
     var MONTHS = [
-      { v: 1.5e6, t: 'Anfang September 1923: Du gehst in die Bäckerei. Ein Brot kostet:' },
+      { v: 1.5e6, t: 'September 1923: Du gehst in die Bäckerei. Ein Brot kostet:' },
       { v: 1.74e8, t: 'Oktober 1923: Der Preis hat sich in einem Monat mehr als verhundertfacht. Jetzt kostet ein Brot:' },
       { v: 2.01e11, t: 'November 1923: Noch einmal mehr als das Tausendfache. Jetzt kostet ein Brot:' }
     ];
@@ -134,7 +134,7 @@
   };
 
   charts.timeline = {
-    init: function (f) { f._li = $$('.tl li', f); },
+    init: function (f) { f._li = $$('.tl li', f); $('.tl', f).classList.add('live'); },
     update: function (f) {
       f._li.forEach(function (li) { li.classList.toggle('seen', li.getBoundingClientRect().top < vh() * 0.88); });
     },
