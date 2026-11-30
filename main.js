@@ -1,4 +1,5 @@
-/* Hyperinflation 1923: Preisschild, Kopfzeile, Grafiken, Quiz. Pin per CSS sticky. */
+/* Hyperinflation 1923: Brotpreis-Leiste, Kopfzeile, Grafiken, Monats-Wahl (Kap. 7), Quiz.
+   Alle Animationen laufen beim Scrollen vor UND zurück oder starten bei jedem erneuten Betreten neu. */
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
@@ -14,29 +15,31 @@
     return e;
   }
   function tween(from, to, ms, fn, done) {
-    var t0 = null;
+    var t0 = null, id = {};
     (function step(t) {
+      if (id.stop) return;
       if (t0 === null) t0 = t;
       var k = clamp((t - t0) / ms);
       fn(from + (to - from) * (1 - Math.pow(1 - k, 3)));
       if (k < 1) requestAnimationFrame(step); else if (done) done();
     })(performance.now());
+    return id;
   }
+  // Fortschritt 0..1, solange die Oberkante der Grafik von 90 % auf 35 % der Fensterhoehe wandert
+  function figP(f) { return clamp((vh() * 0.9 - f.getBoundingClientRect().top) / (vh() * 0.55)); }
 
-  /* ---------- Preisschild + Folio ---------- */
+  /* ---------- Brotpreis-Leiste + Kopfzeile ---------- */
   var tag = $('.tag'), tN = $('[data-t-n]'), tU = $('[data-t-u]'), tD = $('[data-t-d]');
-  var tagVal = 0.8, tagTween = 0;
   function tagText(v) {
     if (v < 1000) return [fmt(v, v < 10 ? 2 : 0), 'Mark'];
     if (v < 1e6) return [fmt(v), 'Mark'];
     if (v < 1e9) return [fmt(v / 1e6, v < 1e7 ? 1 : 0), 'Millionen Mark'];
     return [fmt(v / 1e9, 0), 'Milliarden Mark'];
   }
-  function showTag(v) { var t = tagText(v); tN.textContent = t[0]; tU.textContent = t[1]; }
-  function setTag(target) {
-    if (Math.abs(Math.log(target / tagVal)) < 1e-9) return;
-    var id = ++tagTween, a = Math.log(tagVal), b = Math.log(target);
-    tween(a, b, 700, function (x) { if (id === tagTween) { tagVal = Math.exp(x); showTag(tagVal); } }, function () { tagVal = target; showTag(target); });
+  function setTag(n, u, d) {
+    var changed = tN.textContent !== n || tU.textContent !== u;
+    tN.textContent = n; tU.textContent = u; tD.textContent = d || '';
+    if (changed) { tag.classList.remove('swap'); void tag.offsetWidth; tag.classList.add('swap'); }
   }
   var chapters = $$('[data-chapter]'), activeCh = null;
   function updateChapter() {
@@ -45,55 +48,64 @@
     if (cur === activeCh) return;
     activeCh = cur;
     document.body.classList.toggle('dark', cur.id === 'k7' || cur.classList.contains('peak-text'));
-    var no = Number(cur.dataset.chapter) + 1;
-    $$('[data-f-no]').forEach(function (e) { e.textContent = no; });
+    $$('[data-f-no]').forEach(function (e) { e.textContent = Number(cur.dataset.chapter) + 1; });
     $$('[data-f-title]').forEach(function (e) { e.textContent = cur.dataset.title; });
     var pr = cur.dataset.price;
     if (!pr || pr === 'hide') { tag.classList.add('hide'); return; }
     tag.classList.remove('hide');
-    if (pr === 'rm') {
-      tagTween++; tN.textContent = '1'; tU.textContent = 'Rentenmark'; tD.textContent = '= 1 Billion Papiermark';
-      tagVal = 1;
-      return;
-    }
-    tD.textContent = cur.dataset.pdate || '';
-    if (tU.textContent === 'Rentenmark') { tagVal = parseFloat(pr); showTag(tagVal); }
-    else setTag(parseFloat(pr));
+    if (pr === 'rm') { setTag('1', 'Rentenmark', cur.dataset.pdate); return; }
+    var t = tagText(parseFloat(pr));
+    setTag(t[0], t[1], cur.dataset.pdate);
   }
 
-  /* ---------- Hoehepunkt: Brotpreis explodiert ---------- */
-  var peak = $('#k7'), stage = $('.peak-stage'), big = $('[data-big]'), leads = $$('.peak-lead span'), months = $$('.peak-months span'), endEl = $('[data-end]');
-  var anchors = [[0, 1.5e6], [0.38, 1.74e8], [0.8, 2.01e11], [1, 2.01e11]];
-  function peakValue(p) {
-    for (var i = 1; i < anchors.length; i++) {
-      if (p <= anchors[i][0]) {
-        var a = anchors[i - 1], b = anchors[i], k = (p - a[0]) / (b[0] - a[0]);
-        return Math.pow(10, Math.log10(a[1]) + (Math.log10(b[1]) - Math.log10(a[1])) * k);
-      }
-    }
-    return anchors[anchors.length - 1][1];
-  }
-  function sig3(v) { var f = Math.pow(10, Math.max(Math.floor(Math.log10(v)) - 2, 0)); return Math.round(v / f) * f; }
-  function updatePeak() {
-    var r = peak.getBoundingClientRect();
-    var p = clamp(-r.top / Math.max(1, r.height - stage.offsetHeight));
-    big.textContent = fmt(sig3(peakValue(p)));
-    var idx = p < 0.3 ? 0 : p < 0.62 ? 1 : 2;
-    leads.forEach(function (s, i) { s.classList.toggle('on', i === idx); });
-    months.forEach(function (s, i) { s.classList.toggle('on', i <= idx); });
-    endEl.classList.toggle('on', p > 0.9);
+  /* ---------- Kapitel 7: Monat anklicken ---------- */
+  var pk = $('#k7');
+  var peakApi = null;
+  if (pk) {
+    var big = $('[data-big]', pk), digits = $('[data-digits]', pk), cap = $('[data-cap]', pk), stamp = $('[data-end]', pk), mbtn = $$('[data-m]', pk);
+    var MONTHS = [
+      { v: 1.5e6, t: 'Anfang September 1923: Du gehst in die Bäckerei. Ein Brot kostet:' },
+      { v: 1.74e8, t: 'Oktober 1923: Der Preis hat sich in einem Monat mehr als verhundertfacht. Jetzt kostet ein Brot:' },
+      { v: 2.01e11, t: 'November 1923: Noch einmal mehr als das Tausendfache. Jetzt kostet ein Brot:' }
+    ];
+    var shown = MONTHS[0].v, twn = null;
+    var sig3 = function (v) { var f = Math.pow(10, Math.max(Math.floor(Math.log10(v)) - 2, 0)); return Math.round(v / f) * f; };
+    // Schriftgroesse so waehlen, dass die laengste Zahl (November) ganz ins Fenster passt
+    var fitBig = function () {
+      var keep = digits.textContent;
+      digits.textContent = fmt(MONTHS[2].v);
+      big.style.fontSize = '100px';
+      var avail = big.parentNode.clientWidth;
+      big.style.fontSize = Math.min(220, 100 * avail / big.scrollWidth * 0.98) + 'px';
+      digits.textContent = keep;
+    };
+    var pick = function (i, instant) {
+      mbtn.forEach(function (b, j) { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+      cap.textContent = MONTHS[i].t;
+      stamp.classList.toggle('on', i === 2);
+      if (twn) twn.stop = true;
+      var to = MONTHS[i].v;
+      if (instant) { shown = to; digits.textContent = fmt(sig3(to)); return; }
+      twn = tween(Math.log(shown), Math.log(to), 800, function (x) { shown = Math.exp(x); digits.textContent = fmt(sig3(shown)); }, function () {
+        shown = to; digits.textContent = fmt(sig3(to)); big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop');
+      });
+    };
+    mbtn.forEach(function (b) { b.addEventListener('click', function () { pick(Number(b.dataset.m)); }); });
+    fitBig(); window.addEventListener('resize', fitBig);
+    peakApi = {
+      enter: function () { shown = 1e5; pick(0); },
+      leave: function () { pick(0, true); }
+    };
+    var pio = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) peakApi.enter(); else peakApi.leave(); }); }, { threshold: 0.35 });
+    pio.observe(pk);
   }
 
   /* ---------- Grafiken ---------- */
-  function figP(f) {
-    var r = f.getBoundingClientRect();
-    return clamp((vh() * 0.92 - r.top) / (r.height + vh() * 0.3));
-  }
   var charts = {};
 
   charts.money = {
     init: function (f) {
-      var svg = $('svg', f); f._svg = svg;
+      var svg = $('svg', f);
       el('text', { x: 20, y: 22, 'font-size': 15, 'font-weight': 700 }, svg).textContent = '10 Brote (immer gleich viele)';
       for (var i = 0; i < 10; i++) {
         var g = el('g', {}, svg);
@@ -101,43 +113,51 @@
         el('path', { d: 'M' + (36 + i * 55) + ' 56 q10 -7 20 0 M' + (44 + i * 55) + ' 63 q8 -5 14 0', fill: 'none', stroke: '#2a2420', 'stroke-width': 1.5 }, g);
       }
       el('text', { x: 20, y: 112, 'font-size': 15, 'font-weight': 700 }, svg).textContent = 'Geld im Umlauf';
-      f._bills = el('g', {}, svg); f._m = -1;
+      f._bills = [];
+      for (var n = 0; n < 32; n++) {
+        var x = 28 + (n % 8) * 70, y = 124 + Math.floor(n / 8) * 31;
+        var b = el('g', { 'class': 'bill', style: 'opacity:0;transform:translateY(10px)' }, svg);
+        el('rect', { x: x, y: y, width: 60, height: 25, fill: '#8f8a6c', stroke: '#2a2420', 'stroke-width': 1.5 }, b);
+        el('circle', { cx: x + 30, cy: y + 12.5, r: 7, fill: 'none', stroke: '#2a2420', 'stroke-width': 1.2 }, b);
+        f._bills.push(b);
+      }
+      f._n = -1;
     },
     update: function (f, p) {
-      var m = 1 + Math.min(3, Math.floor(p * 4));
-      if (m === f._m) return; f._m = m;
-      f._bills.textContent = '';
-      for (var i = 0; i < 8 * m; i++) {
-        var x = 28 + (i % 8) * 70, y = 124 + Math.floor(i / 8) * 31;
-        el('rect', { x: x, y: y, width: 60, height: 25, fill: '#8f8a6c', stroke: '#2a2420', 'stroke-width': 1.5 }, f._bills);
-        el('circle', { cx: x + 30, cy: y + 12.5, r: 7, fill: 'none', stroke: '#2a2420', 'stroke-width': 1.2 }, f._bills);
-      }
+      var n = Math.round(p * 32);
+      if (n === f._n) return; f._n = n;
+      f._bills.forEach(function (b, i) { b.style.opacity = i < n ? 1 : 0; b.style.transform = i < n ? 'none' : 'translateY(10px)'; });
+      var m = Math.max(1, Math.ceil(n / 8));
       $('[data-m]', f).textContent = '×' + m;
       $('[data-pr]', f).textContent = m + ' Mark';
     }
   };
 
   charts.timeline = {
-    init: function (f) { f._li = $$('.tl li', f); f._tl = $('.tl', f); },
-    update: function (f, p) {
-      var n = f._li.length;
-      f._tl.style.setProperty('--p', clamp(p * 1.15).toFixed(3));
-      f._li.forEach(function (li, i) { li.classList.toggle('seen', (i + 0.5) / n <= p * 1.15 + 0.03); });
-    }
+    init: function (f) { f._li = $$('.tl li', f); },
+    update: function (f) {
+      f._li.forEach(function (li) { li.classList.toggle('seen', li.getBoundingClientRect().top < vh() * 0.88); });
+    },
+    perRow: true
   };
 
-  var DOLLAR = [[0, 45, '45 Mark'], [5, 75], [7, 270], [11, 1807, '1.807'], [16, 47670], [17, 1e5, '100.000'], [18, 1e6, '1 Million'], [22, 4.2e12, '4,2 Billionen']];
+  var DOLLAR = [[0, 45, 'Jan. 1922: 45 Mark'], [5, 75], [7, 270], [11, 1807, 'Dez. 1922: 1.807 Mark'], [16, 47670], [17, 1e5, 'Jun. 1923: 100.000 Mark'], [18, 1e6, 'Jul. 1923: 1 Million Mark'], [22, 4.2e12, 'Nov. 1923: 4,2 Billionen Mark']];
   charts.dollar = {
     init: function (f) {
-      var svg = $('svg', f), X = function (i) { return 78 + i * (505 / 22); }, Y = function (v) { return 270 - (Math.log10(v) - 1) * (250 / 12); };
+      var svg = $('svg', f), X = function (i) { return 84 + i * (500 / 22); }, Y = function (v) { return 260 - (Math.log10(v) - 1) * (240 / 12); };
       [[2, '100'], [4, '10.000'], [6, '1 Mio.'], [8, '100 Mio.'], [10, '10 Mrd.'], [12, '1 Billion']].forEach(function (g) {
         var y = Y(Math.pow(10, g[0]));
-        el('line', { x1: 78, x2: 585, y1: y, y2: y, stroke: '#2a2420', 'stroke-opacity': .25 }, svg);
-        el('text', { x: 72, y: y + 4, 'text-anchor': 'end' }, svg).textContent = g[1];
+        el('line', { x1: 84, x2: 584, y1: y, y2: y, stroke: '#2a2420', 'stroke-opacity': .25 }, svg);
+        el('text', { x: 78, y: y + 4, 'text-anchor': 'end' }, svg).textContent = g[1];
       });
-      [[0, 'Jan. 1922'], [12, 'Jan. 1923'], [22, 'Nov. 1923']].forEach(function (t) {
-        el('text', { x: X(t[0]), y: 296, 'text-anchor': t[0] === 22 ? 'end' : t[0] === 0 ? 'start' : 'middle' }, svg).textContent = t[1];
-      });
+      var MON = ['Jan.', 'Apr.', 'Jul.', 'Okt.'];
+      for (var i = 0; i <= 22; i += 3) {
+        el('line', { x1: X(i), x2: X(i), y1: 260, y2: 266, stroke: '#2a2420' }, svg);
+        el('text', { x: X(i), y: 281, 'text-anchor': 'middle' }, svg).textContent = MON[(i / 3) % 4];
+      }
+      el('text', { x: X(0), y: 301, 'text-anchor': 'start', 'font-weight': 700 }, svg).textContent = '1922';
+      el('text', { x: X(12), y: 301, 'text-anchor': 'start', 'font-weight': 700 }, svg).textContent = '1923';
+      el('text', { x: X(22), y: 281, 'text-anchor': 'middle', 'font-weight': 700 }, svg).textContent = '';
       var d = DOLLAR.map(function (q, i) { return (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1); }).join(' ');
       var path = el('path', { d: d, fill: 'none', stroke: '#7a2e1f', 'stroke-width': 4, 'stroke-linejoin': 'round' }, svg);
       f._len = path.getTotalLength(); path.style.strokeDasharray = f._len; path.style.strokeDashoffset = f._len; f._path = path;
@@ -145,14 +165,14 @@
         var g = el('g', { opacity: 0 }, svg), x = X(q[0]), y = Y(q[1]);
         el('circle', { cx: x, cy: y, r: 5, fill: '#2a2420' }, g);
         if (q[2]) {
-          var first = q[0] === 0, t = el('text', { x: first ? x + 9 : x - 9, y: first ? y - 9 : y - 4, 'text-anchor': first ? 'start' : 'end', 'font-weight': 700 }, g);
+          var first = q[0] === 0, t = el('text', { x: first ? x + 9 : x - 9, y: first ? y - 9 : y - 5, 'text-anchor': first ? 'start' : 'end', 'font-weight': 700 }, g);
           t.textContent = q[2];
         }
         return { g: g, f: q[0] / 22 };
       });
     },
     update: function (f, p) {
-      var k = clamp(p / 0.85);
+      var k = clamp(p / 0.9);
       f._path.style.strokeDashoffset = f._len * (1 - k);
       f._pts.forEach(function (o) { o.g.setAttribute('opacity', k >= o.f - 0.01 ? 1 : 0); });
     }
@@ -170,7 +190,7 @@
         el('line', { x1: 0, y1: 0, x2: -38, y2: 55, stroke: '#2a2420', 'stroke-width': 2 }, g);
         el('line', { x1: 0, y1: 0, x2: 38, y2: 55, stroke: '#2a2420', 'stroke-width': 2 }, g);
         el('path', { d: 'M-48 55 h96 l-10 18 h-76 z', fill: i ? '#8f8a6c' : '#7a2e1f', stroke: '#2a2420', 'stroke-width': 2 }, g);
-        var t = el('text', { x: 0, y: 70, 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 13, fill: '#f1ebe0', style: 'fill:#f1ebe0' }, g);
+        var t = el('text', { x: 0, y: 70, 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 13, style: 'fill:#f1ebe0' }, g);
         t.textContent = i ? 'Gewinn' : 'Verlust';
       });
     },
@@ -184,44 +204,53 @@
   };
 
   charts.saving = {
-    init: function (f) { f._out = $('[data-saving]', f); f._done = false; },
-    update: function (f, p) {
-      if (f._done || p < 0.25) return; f._done = true;
-      var a = Math.log(1250), b = Math.log(1000 / 201e9);
-      tween(a, b, 2400, function (x) {
+    init: function (f) { f._out = $('[data-saving]', f); },
+    enter: function (f) {
+      if (f._tw) f._tw.stop = true;
+      f._tw = tween(Math.log(1250), Math.log(1000 / 201e9), 2400, function (x) {
         var v = Math.exp(x), dec = v >= 100 ? 0 : v >= 1 ? 1 : Math.min(9, Math.ceil(-Math.log10(v)) + 1);
         f._out.textContent = fmt(v, dec) + (v >= 1.5 ? ' Brote' : ' Brot');
       }, function () { f._out.textContent = '0,000000005 Brot'; });
-    }
+    },
+    leave: function (f) { if (f._tw) f._tw.stop = true; f._out.textContent = '0,000000005 Brot'; }
   };
 
-  // Endzustand ist der Normalzustand; nur Grafiken unterhalb des Bildschirmrands klappen vorher zu (.pre) und fahren beim Erreichen aus.
-  ['stack', 'notes', 'bars', 'countries', 'cut'].forEach(function (k) {
-    charts[k] = {
-      init: function (f) { if (f.getBoundingClientRect().top > vh()) f.classList.add('pre'); },
-      update: function (f, p) { if (p > 0.1) f.classList.add('on'); }
-    };
-  });
+  // Rein per CSS gesteuert: .on setzen = ausfahren, entfernen = zuklappen (startet beim erneuten Betreten neu)
+  ['stack', 'bars', 'countries', 'cut'].forEach(function (k) { charts[k] = { init: function () {}, css: true }; });
+  var scrolled = ['money', 'dollar', 'scale', 'timeline'];
 
   var figs = $$('[data-chart]');
-  figs.forEach(function (f) { var c = charts[f.dataset.chart]; if (c) c.init(f); });
+  figs.forEach(function (f) {
+    var c = charts[f.dataset.chart]; if (!c) return;
+    c.init(f);
+    f.classList.add('pre');
+  });
+  var fio = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      var f = e.target, c = charts[f.dataset.chart];
+      f.classList.toggle('on', e.isIntersecting);
+      if (e.isIntersecting && c.enter) c.enter(f);
+      if (!e.isIntersecting && c.leave) c.leave(f);
+    });
+  }, { threshold: 0.2 });
+  figs.forEach(function (f) { if (charts[f.dataset.chart]) fio.observe(f); });
 
   /* ---------- Scroll-Schleife ---------- */
   var ticking = false;
   function frame() {
     ticking = false;
     updateChapter();
-    updatePeak();
     figs.forEach(function (f) {
+      if (scrolled.indexOf(f.dataset.chart) < 0) return;
       var r = f.getBoundingClientRect();
-      if (r.bottom < -vh() * 0.3 || r.top > vh() * 1.2) { if (!f._seen) return; }
-      var c = charts[f.dataset.chart]; if (c) { f._seen = true; c.update(f, figP(f)); }
+      if (r.bottom < -vh() * 0.2 || r.top > vh() * 1.2) return;
+      var c = charts[f.dataset.chart];
+      c.update(f, c.perRow ? 0 : figP(f));
     });
   }
   function req() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
   window.addEventListener('scroll', req, { passive: true });
   window.addEventListener('resize', req);
-  showTag(0.8);
   frame();
 
   // Fehlende Bilder: Kasten ausblenden statt Luecke lassen
@@ -230,20 +259,21 @@
     if (img.complete && !img.naturalWidth) hide(); else img.addEventListener('error', hide);
   });
   // Drucken: alles im Endzustand zeigen
-  window.addEventListener('beforeprint', function () { figs.forEach(function (f) { f.classList.add('on'); $$('.tl li', f).forEach(function (li) { li.classList.add('seen'); }); }); });
+  window.addEventListener('beforeprint', function () {
+    figs.forEach(function (f) { f.classList.add('on'); $$('.tl li', f).forEach(function (li) { li.classList.add('seen'); }); });
+    stamp && stamp.classList.add('on');
+  });
 
   /* ---------- Quiz ---------- */
   var Q = QUIZ;
-  Q.forEach(function (x, i) { console.assert(x.a >= 0 && x.a < x.o.length && x.o.length >= 3, 'Quiz-Frage ' + (i + 1) + ' ungueltig'); });
-
   var quiz = $('#quiz');
   if (quiz) {
     var qi = 0, score = 0;
-    var h = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+    var h = function (tagName, cls, txt) { var e = document.createElement(tagName); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
     var render = function () {
       quiz.textContent = '';
       if (qi >= Q.length) {
-                var msg = score === Q.length ? 'Perfekt! Du bist ein Inflations-Profi.' : score >= 7 ? 'Sehr gut! Du hast fast alles verstanden.' : score >= 4 ? 'Ordentlich! Scrolle noch einmal durch die Kapitel, dann klappt es besser.' : 'Das war noch nicht so gut. Scrolle noch einmal nach oben und versuche es erneut.';
+        var msg = score === Q.length ? 'Perfekt! Du bist ein Inflations-Profi.' : score >= 7 ? 'Sehr gut! Du hast fast alles verstanden.' : score >= 4 ? 'Ordentlich! Scrolle noch einmal durch die Kapitel, dann klappt es besser.' : 'Das war noch nicht so gut. Scrolle noch einmal nach oben und versuche es erneut.';
         quiz.appendChild(h('p', 'q-meta', 'Ergebnis'));
         quiz.appendChild(h('div', 'q-score', score + ' von ' + Q.length));
         quiz.appendChild(h('p', '', msg));
@@ -274,5 +304,4 @@
     };
     render();
   }
-
 })();
