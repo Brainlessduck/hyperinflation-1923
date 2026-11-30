@@ -223,3 +223,15 @@ table.prices td.f{color:var(--sc-accent);font-weight:700}
 }
 
 .peak .ch-no+h2+p::first-letter{all:unset}
+
+.q-nav{display:flex;gap:.8rem;flex-wrap:wrap}
+.btn.alt{background:transparent;color:var(--sc-ink)}
+.btn.alt:hover{background:var(--paper)}
+.rev-h{margin:1.4rem 0 .6rem;font-size:1.4rem}
+.rev{list-style:none;padding:0;margin:0 0 1rem}
+.rev li{padding:.7rem 1rem;margin:0 0 .6rem;background:var(--paper);border-left:10px solid;display:grid;gap:.15rem;line-height:1.45}
+.rev li.ok{border-color:#556032}.rev li.bad{border-color:#8a3a2a}
+.rev .why{color:var(--sc-ink-soft);font-size:.98rem}
+.ai-note{margin:1.2rem 0 0;font-size:.98rem;color:var(--sc-ink-soft)}
+
+.col.one .ch-no+h2+p::first-letter{all:unset}

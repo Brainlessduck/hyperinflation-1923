@@ -268,39 +268,56 @@
   var Q = QUIZ;
   var quiz = $('#quiz');
   if (quiz) {
-    var qi = 0, score = 0;
+    var qi = 0, answers = [];
     var h = function (tagName, cls, txt) { var e = document.createElement(tagName); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+    var score = function () { return answers.reduce(function (s, a, i) { return s + (a === Q[i].a ? 1 : 0); }, 0); };
+    var btn = function (txt, cls, fn) { var b = h('button', 'btn' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.onclick = fn; return b; };
+    var renderEnd = function () {
+      var s = score();
+      var msg = s === Q.length ? 'Perfekt! Du bist ein Inflations-Profi.' : s >= 7 ? 'Sehr gut! Du hast fast alles verstanden.' : s >= 4 ? 'Ordentlich! Scrolle noch einmal durch die Kapitel, dann klappt es besser.' : 'Das war noch nicht so gut. Scrolle noch einmal nach oben und versuche es erneut.';
+      quiz.appendChild(h('p', 'q-meta', 'Ergebnis'));
+      quiz.appendChild(h('div', 'q-score', s + ' von ' + Q.length));
+      quiz.appendChild(h('p', '', msg));
+      quiz.appendChild(h('h3', 'rev-h', 'Rückblick: Was war richtig, was falsch?'));
+      var ol = h('ol', 'rev');
+      Q.forEach(function (q, i) {
+        var ok = answers[i] === q.a, li = h('li', ok ? 'ok' : 'bad');
+        li.appendChild(h('b', '', (ok ? 'Richtig: ' : 'Falsch: ') + q.q));
+        li.appendChild(h('span', '', 'Deine Antwort: ' + q.o[answers[i]]));
+        if (!ok) li.appendChild(h('span', '', 'Richtig wäre: ' + q.o[q.a]));
+        li.appendChild(h('span', 'why', q.e));
+        ol.appendChild(li);
+      });
+      quiz.appendChild(ol);
+      var nav = h('div', 'q-nav');
+      nav.appendChild(btn('Zurück zur letzten Frage', 'alt', function () { qi = Q.length - 1; render(); }));
+      nav.appendChild(btn('Nochmal spielen', '', function () { qi = 0; answers = []; render(); }));
+      quiz.appendChild(nav);
+      quiz.appendChild(h('p', 'ai-note', 'Dieses Quiz wurde mit KI gemacht.'));
+    };
     var render = function () {
       quiz.textContent = '';
-      if (qi >= Q.length) {
-        var msg = score === Q.length ? 'Perfekt! Du bist ein Inflations-Profi.' : score >= 7 ? 'Sehr gut! Du hast fast alles verstanden.' : score >= 4 ? 'Ordentlich! Scrolle noch einmal durch die Kapitel, dann klappt es besser.' : 'Das war noch nicht so gut. Scrolle noch einmal nach oben und versuche es erneut.';
-        quiz.appendChild(h('p', 'q-meta', 'Ergebnis'));
-        quiz.appendChild(h('div', 'q-score', score + ' von ' + Q.length));
-        quiz.appendChild(h('p', '', msg));
-        var again = h('button', 'btn', 'Nochmal spielen');
-        again.type = 'button';
-        again.onclick = function () { qi = 0; score = 0; render(); };
-        quiz.appendChild(again);
-        return;
-      }
-      var q = Q[qi];
-      var meta = h('div', 'q-meta'); meta.appendChild(h('span', '', 'Frage ' + (qi + 1) + ' von ' + Q.length)); meta.appendChild(h('span', '', 'Punkte: ' + score));
+      if (qi >= Q.length) { renderEnd(); return; }
+      var q = Q[qi], done = answers[qi] !== undefined;
+      var meta = h('div', 'q-meta'); meta.appendChild(h('span', '', 'Frage ' + (qi + 1) + ' von ' + Q.length)); meta.appendChild(h('span', '', 'Punkte: ' + score()));
       quiz.appendChild(meta);
       var bar = h('div', 'q-bar'), fill = h('i'); fill.style.width = (qi / Q.length * 100) + '%'; bar.appendChild(fill); quiz.appendChild(bar);
       quiz.appendChild(h('p', 'q-text', q.q));
       var ul = h('ul', 'q-opts'), fb = h('p', 'q-fb'); fb.setAttribute('aria-live', 'polite');
+      var nav = h('div', 'q-nav');
+      if (qi > 0) nav.appendChild(btn('Zurück', 'alt', function () { qi--; render(); }));
+      var showNext = function () { nav.appendChild(btn(qi === Q.length - 1 ? 'Ergebnis ansehen' : 'Weiter', '', function () { qi++; render(); })); };
+      var lock = function (btns) {
+        btns.forEach(function (x, j) { x.disabled = true; if (j === q.a) x.classList.add('right'); else if (j === answers[qi]) x.classList.add('wrong'); });
+        fb.textContent = (answers[qi] === q.a ? 'Richtig! ' : 'Leider falsch. ') + q.e;
+      };
       var btns = q.o.map(function (txt, i) {
         var li = h('li'), b = h('button', '', txt); b.type = 'button';
-        b.onclick = function () {
-          btns.forEach(function (x, j) { x.disabled = true; if (j === q.a) x.classList.add('right'); });
-          if (i === q.a) { score++; fb.textContent = 'Richtig! ' + q.e; } else { b.classList.add('wrong'); fb.textContent = 'Leider falsch. ' + q.e; }
-          var next = h('button', 'btn', qi === Q.length - 1 ? 'Ergebnis ansehen' : 'Weiter'); next.type = 'button';
-          next.onclick = function () { qi++; render(); };
-          quiz.appendChild(next); next.focus({ preventScroll: true });
-        };
+        b.onclick = function () { answers[qi] = i; lock(btns); showNext(); nav.lastChild.focus({ preventScroll: true }); };
         li.appendChild(b); ul.appendChild(li); return b;
       });
-      quiz.appendChild(ul); quiz.appendChild(fb);
+      quiz.appendChild(ul); quiz.appendChild(fb); quiz.appendChild(nav);
+      if (done) { lock(btns); showNext(); }
     };
     render();
   }
