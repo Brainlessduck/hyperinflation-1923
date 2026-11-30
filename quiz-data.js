@@ -10,4 +10,5 @@ var QUIZ = [
   { q: 'Wie viele Papiermark entsprachen einer Rentenmark?', o: ['Zehn', 'Tausend', 'Eine Million', 'Eine Billion'], a: 3, e: 'Eine Rentenmark war eine Billion Papiermark (12 Nullen). Ein Dollar kostete 4,20 Rentenmark.' },
   { q: 'Wie viel waren die Kriegsschulden des Staates (154 Milliarden Mark) nach der Umstellung noch wert?', o: ['15,4 Pfennige', '15,4 Millionen Mark', '154 Millionen Mark', '15,4 Milliarden Mark'], a: 0, e: 'Nur noch 15,4 Pfennige. Der Staat war der größte Gewinner.' }
 ];
-if (typeof module !== "undefined") module.exports = QUIZ;
+function quizScore(answers) { return QUIZ.reduce(function (s, x, i) { return s + (answers[i] === x.a ? 1 : 0); }, 0); }
+if (typeof module !== "undefined") module.exports = { QUIZ: QUIZ, quizScore: quizScore };

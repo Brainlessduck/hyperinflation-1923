@@ -157,7 +157,6 @@
       }
       el('text', { x: X(0), y: 301, 'text-anchor': 'start', 'font-weight': 700 }, svg).textContent = '1922';
       el('text', { x: X(12), y: 301, 'text-anchor': 'start', 'font-weight': 700 }, svg).textContent = '1923';
-      el('text', { x: X(22), y: 281, 'text-anchor': 'middle', 'font-weight': 700 }, svg).textContent = '';
       var d = DOLLAR.map(function (q, i) { return (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1); }).join(' ');
       var path = el('path', { d: d, fill: 'none', stroke: '#7a2e1f', 'stroke-width': 4, 'stroke-linejoin': 'round' }, svg);
       f._len = path.getTotalLength(); path.style.strokeDasharray = f._len; path.style.strokeDashoffset = f._len; f._path = path;
@@ -270,8 +269,16 @@
   if (quiz) {
     var qi = 0, answers = [];
     var h = function (tagName, cls, txt) { var e = document.createElement(tagName); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
-    var score = function () { return answers.reduce(function (s, a, i) { return s + (a === Q[i].a ? 1 : 0); }, 0); };
+    var score = function () { return quizScore(answers); };
     var btn = function (txt, cls, fn) { var b = h('button', 'btn' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.onclick = fn; return b; };
+    var started = false;
+    // nach jedem Neuaufbau: Fokus auf den Anfang des Quiz (Tastatur) und Quiz im Bild halten (nach dem langen Rueckblick)
+    var settle = function () {
+      var t = $('.q-text', quiz) || $('.q-score', quiz);
+      t.tabIndex = -1;
+      if (started) { t.focus({ preventScroll: true }); if (quiz.getBoundingClientRect().top < 0) quiz.scrollIntoView({ block: 'start' }); }
+      started = true;
+    };
     var renderEnd = function () {
       var s = score();
       var msg = s === Q.length ? 'Perfekt! Du bist ein Inflations-Profi.' : s >= 7 ? 'Sehr gut! Du hast fast alles verstanden.' : s >= 4 ? 'Ordentlich! Scrolle noch einmal durch die Kapitel, dann klappt es besser.' : 'Das war noch nicht so gut. Scrolle noch einmal nach oben und versuche es erneut.';
@@ -297,7 +304,7 @@
     };
     var render = function () {
       quiz.textContent = '';
-      if (qi >= Q.length) { renderEnd(); return; }
+      if (qi >= Q.length) { renderEnd(); settle(); return; }
       var q = Q[qi], done = answers[qi] !== undefined;
       var meta = h('div', 'q-meta'); meta.appendChild(h('span', '', 'Frage ' + (qi + 1) + ' von ' + Q.length)); meta.appendChild(h('span', '', 'Punkte: ' + score()));
       quiz.appendChild(meta);
@@ -318,6 +325,7 @@
       });
       quiz.appendChild(ul); quiz.appendChild(fb); quiz.appendChild(nav);
       if (done) { lock(btns); showNext(); }
+      settle();
     };
     render();
   }

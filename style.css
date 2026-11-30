@@ -62,10 +62,7 @@ body.dark .runhead b{color:#e0a38f}
 figure{margin:2rem 0}
 figure.graphic{border:2px solid var(--rule);background:var(--paper);padding:1.3rem 1.4rem 1.1rem;max-width:84rem;margin-inline:auto}
 .fig-title{margin:0 0 .8rem;font-size:1.1rem}
-figcaption,.sowelesen{font-size:.98rem;line-height:1.5;color:var(--sc-ink-soft);margin-top:.7rem;text-align:left}
-.sowelesen{color:var(--sc-ink);border-left:4px solid var(--sc-accent);padding-left:.8rem;margin-top:1rem}
-.sowelesen b{color:var(--sc-accent)}
-figure.photo img,.note img{width:100%;height:auto;filter:grayscale(.55) sepia(.3) contrast(1.05);border:2px solid var(--rule);background:#000}
+figcaption,figure.photo img,.note img{width:100%;height:auto;filter:grayscale(.55) sepia(.3) contrast(1.05);border:2px solid var(--rule);background:#000}
 figure.photo{max-width:50rem;margin-inline:auto}
 figure.photo figcaption a{color:inherit}
 .photo-row{display:grid;gap:1.4rem;grid-template-columns:1.5fr 1fr;max-width:70rem;margin:2rem auto;align-items:start}
@@ -189,8 +186,7 @@ table.prices td.f{color:var(--sc-accent);font-weight:700}
 .peak-text .bar-fill{background:#a99984}.peak-text .bar-fill.red{background:#d7765d}
 .peak-text .bar-track{background:rgba(233,226,212,.1);border-color:rgba(233,226,212,.4)}
 .peak-text .bar-val{color:#f1ebe0;text-shadow:0 0 4px #2a231d,0 0 4px #2a231d}
-.peak-text .sowelesen{color:#e9e2d4;border-color:#e0a38f}.peak-text .sowelesen b{color:#e0a38f}
-/* ---- Quiz ---- */
+.peak-text .peak-text /* ---- Quiz ---- */
 .quiz{border:3px solid var(--rule);background:var(--paper-hi);padding:1.4rem 1.3rem}
 .q-meta{display:flex;justify-content:space-between;font-weight:700;color:var(--sc-ink-soft);font-size:1rem;margin-bottom:.6rem}
 .q-bar{height:.55rem;background:rgba(42,36,32,.15);margin-bottom:1.2rem}.q-bar i{display:block;height:100%;width:0;background:var(--sc-accent);transition:width .4s}
