@@ -1,4 +1,4 @@
-/* Hyperinflation 1923: Preisschild, Folio, Grafiken, Quiz. Pin per CSS sticky, Reveal per IntersectionObserver. */
+/* Hyperinflation 1923: Preisschild, Kopfzeile, Grafiken, Quiz. Pin per CSS sticky. */
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
@@ -45,10 +45,9 @@
     if (cur === activeCh) return;
     activeCh = cur;
     document.body.classList.toggle('dark', cur.id === 'k7' || cur.classList.contains('peak-text'));
-    var no = cur.dataset.chapter === '0' ? '' : cur.dataset.chapter;
+    var no = Number(cur.dataset.chapter) + 1;
     $$('[data-f-no]').forEach(function (e) { e.textContent = no; });
     $$('[data-f-title]').forEach(function (e) { e.textContent = cur.dataset.title; });
-    $$('[data-f-date]').forEach(function (e) { e.textContent = cur.dataset.date || ''; });
     var pr = cur.dataset.price;
     if (!pr || pr === 'hide') { tag.classList.add('hide'); return; }
     tag.classList.remove('hide');
@@ -63,7 +62,7 @@
   }
 
   /* ---------- Hoehepunkt: Brotpreis explodiert ---------- */
-  var peak = $('#k7'), big = $('[data-big]'), leads = $$('.peak-lead span'), months = $$('.peak-months span'), endEl = $('[data-end]');
+  var peak = $('#k7'), stage = $('.peak-stage'), big = $('[data-big]'), leads = $$('.peak-lead span'), months = $$('.peak-months span'), endEl = $('[data-end]');
   var anchors = [[0, 1.5e6], [0.38, 1.74e8], [0.8, 2.01e11], [1, 2.01e11]];
   function peakValue(p) {
     for (var i = 1; i < anchors.length; i++) {
@@ -77,17 +76,13 @@
   function sig3(v) { var f = Math.pow(10, Math.max(Math.floor(Math.log10(v)) - 2, 0)); return Math.round(v / f) * f; }
   function updatePeak() {
     var r = peak.getBoundingClientRect();
-    var p = clamp(-r.top / Math.max(1, r.height - vh()));
+    var p = clamp(-r.top / Math.max(1, r.height - stage.offsetHeight));
     big.textContent = fmt(sig3(peakValue(p)));
     var idx = p < 0.3 ? 0 : p < 0.62 ? 1 : 2;
     leads.forEach(function (s, i) { s.classList.toggle('on', i === idx); });
     months.forEach(function (s, i) { s.classList.toggle('on', i <= idx); });
     endEl.classList.toggle('on', p > 0.9);
   }
-
-  /* ---------- Reveal beim Scrollen ---------- */
-  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.08 });
-  $('[data-rv]').forEach(function (e) { io.observe(e); });
 
   /* ---------- Grafiken ---------- */
   function figP(f) {
@@ -176,7 +171,7 @@
         el('line', { x1: 0, y1: 0, x2: 38, y2: 55, stroke: '#2a2420', 'stroke-width': 2 }, g);
         el('path', { d: 'M-48 55 h96 l-10 18 h-76 z', fill: i ? '#8f8a6c' : '#7a2e1f', stroke: '#2a2420', 'stroke-width': 2 }, g);
         var t = el('text', { x: 0, y: 70, 'text-anchor': 'middle', 'font-weight': 700, 'font-size': 13, fill: '#f1ebe0', style: 'fill:#f1ebe0' }, g);
-        t.textContent = i ? 'Gewinner' : 'Verlierer';
+        t.textContent = i ? 'Gewinn' : 'Verlust';
       });
     },
     update: function (f, p) {
@@ -200,9 +195,12 @@
     }
   };
 
-  var onceOn = { stack: 1, notes: 1, bars: 1, countries: 1, cut: 1 };
-  Object.keys(onceOn).forEach(function (k) {
-    charts[k] = { init: function () {}, update: function (f, p) { if (p > 0.1) f.classList.add('on'); } };
+  // Endzustand ist der Normalzustand; nur Grafiken unterhalb des Bildschirmrands klappen vorher zu (.pre) und fahren beim Erreichen aus.
+  ['stack', 'notes', 'bars', 'countries', 'cut'].forEach(function (k) {
+    charts[k] = {
+      init: function (f) { if (f.getBoundingClientRect().top > vh()) f.classList.add('pre'); },
+      update: function (f, p) { if (p > 0.1) f.classList.add('on'); }
+    };
   });
 
   var figs = $$('[data-chart]');
@@ -225,6 +223,14 @@
   window.addEventListener('resize', req);
   showTag(0.8);
   frame();
+
+  // Fehlende Bilder: Kasten ausblenden statt Luecke lassen
+  $$('figure img').forEach(function (img) {
+    var hide = function () { var f = img.closest('figure'); if (f) f.classList.add('missing'); };
+    if (img.complete && !img.naturalWidth) hide(); else img.addEventListener('error', hide);
+  });
+  // Drucken: alles im Endzustand zeigen
+  window.addEventListener('beforeprint', function () { figs.forEach(function (f) { f.classList.add('on'); $$('.tl li', f).forEach(function (li) { li.classList.add('seen'); }); }); });
 
   /* ---------- Quiz ---------- */
   var Q = QUIZ;
