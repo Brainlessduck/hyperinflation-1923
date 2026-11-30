@@ -224,3 +224,5 @@ table.prices td.f{color:var(--sc-accent);font-weight:700}
 
 .peak .stamp{color:#f1c9ba;border-color:#f1c9ba}
 body.dark .folio{color:var(--dark-ink);border-color:var(--dark-ink)}body.dark .folio b{color:#e0a38f}body.dark .folio .f-date{color:#c9bfae}body.dark .topbar{background:#2a231d;color:var(--dark-ink);border-color:var(--dark-ink)}
+
+@media print{.folio,.topbar,.tag{display:none!important}html.js [data-rv]{opacity:1;transform:none}.bar-fill{width:var(--w)}.zeros i{width:var(--w)}.stack .s1{width:59%;background:#6b5e50;color:#f1ebe0}.stack .s2{width:35%;background:#9d9080}.stack .s3{width:6%;background:var(--sc-accent)}.old::after{transform:scaleX(1)}.new{opacity:1;transform:none}.tl li{opacity:1}.tl::after{height:calc(100% - .6rem)}.peak{height:auto}.peak-stage{position:static;height:auto;padding:2rem 1.25rem}.peak-lead span{position:static;opacity:1;display:block;margin-bottom:.5rem}.peak-end{opacity:1}.chapter{break-before:page}body{padding-bottom:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

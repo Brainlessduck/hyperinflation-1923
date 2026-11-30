@@ -85,6 +85,10 @@
     endEl.classList.toggle('on', p > 0.9);
   }
 
+  /* ---------- Reveal beim Scrollen ---------- */
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.08 });
+  $('[data-rv]').forEach(function (e) { io.observe(e); });
+
   /* ---------- Grafiken ---------- */
   function figP(f) {
     var r = f.getBoundingClientRect();
@@ -196,7 +200,7 @@
     }
   };
 
-  var onceOn = { stack: 1, prices: 1, notes: 1, bars: 1, countries: 1, cut: 1 };
+  var onceOn = { stack: 1, notes: 1, bars: 1, countries: 1, cut: 1 };
   Object.keys(onceOn).forEach(function (k) {
     charts[k] = { init: function () {}, update: function (f, p) { if (p > 0.1) f.classList.add('on'); } };
   });
@@ -265,7 +269,4 @@
     render();
   }
 
-  /* ---------- Reveal beim Scrollen ---------- */
-  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.08 });
-  $$('[data-rv]').forEach(function (e) { io.observe(e); });
 })();
