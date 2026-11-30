@@ -1,4 +1,4 @@
-/* Hyperinflation 1923: Preisschild, Folio, Grafiken, Quiz. Die Engine (scrollcraft.js) liefert nur Reveal und Pin. */
+/* Hyperinflation 1923: Preisschild, Folio, Grafiken, Quiz. Pin per CSS sticky, Reveal per IntersectionObserver. */
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
@@ -58,8 +58,8 @@
       return;
     }
     tD.textContent = cur.dataset.pdate || '';
-    if (tU.textContent === 'Rentenmark') { tagVal = 0.8; showTag(tagVal); }
-    setTag(parseFloat(pr));
+    if (tU.textContent === 'Rentenmark') { tagVal = parseFloat(pr); showTag(tagVal); }
+    else setTag(parseFloat(pr));
   }
 
   /* ---------- Hoehepunkt: Brotpreis explodiert ---------- */
@@ -114,7 +114,7 @@
         el('circle', { cx: x + 30, cy: y + 12.5, r: 7, fill: 'none', stroke: '#2a2420', 'stroke-width': 1.2 }, f._bills);
       }
       $('[data-m]', f).textContent = '×' + m;
-      $('[data-pr]', f).textContent = m + (m === 1 ? ' Mark' : ' Mark');
+      $('[data-pr]', f).textContent = m + ' Mark';
     }
   };
 
@@ -223,18 +223,7 @@
   frame();
 
   /* ---------- Quiz ---------- */
-  var Q = [
-    { q: 'Was bedeutet Inflation?', o: ['Die Preise steigen, und das Geld ist weniger wert.', 'Die Preise sinken, und das Geld ist mehr wert.', 'Die Regierung senkt die Steuern.', 'Es gibt weniger Geld im Umlauf.'], a: 0, e: 'Inflation heißt: Das allgemeine Preisniveau steigt, das Geld verliert an Wert.' },
-    { q: 'Wann besetzten französische und belgische Truppen das Ruhrgebiet?', o: ['August 1914', 'November 1918', '11. Januar 1923', '15. November 1923'], a: 2, e: 'Am 11. Januar 1923 marschierten sie ein, weil Reparationen ausstanden. Die Regierung rief zum passiven Widerstand auf.' },
-    { q: 'Wie viel kostete ein Brot im November 1923 laut Bundestag?', o: ['250 Mark', '69.000 Mark', '174 Millionen Mark', '201 Milliarden Mark'], a: 3, e: 'Im Januar 1923 waren es noch 250 Mark. Im November 201 Milliarden Mark.' },
-    { q: 'Wie viele Mark kostete ein US-Dollar im November 1923?', o: ['4,2 Billionen Mark', '45 Mark', '100.000 Mark', '4,2 Millionen Mark'], a: 0, e: 'Anfang 1922 waren es noch 45 Mark. Im November 1923 rund 4,2 Billionen.' },
-    { q: 'Warum druckte die Regierung 1923 immer mehr Geld?', o: ['Weil es zu wenig Münzen gab.', 'Unter anderem, um die Löhne der streikenden Ruhr-Arbeiter zu bezahlen.', 'Weil die Bürger mehr Geld forderten.', 'Um Gold zu kaufen.'], a: 1, e: 'Der passive Widerstand im Ruhrgebiet wurde mit gedrucktem Geld bezahlt. Das trieb die Inflation an.' },
-    { q: 'Wer gehörte zu den Gewinnern der Inflation?', o: ['Sparer', 'Rentner', 'Menschen mit Schulden und der Staat', 'Kriegsversehrte'], a: 2, e: 'Schuldner zahlten mit wertlosem Geld zurück. Der Staat wurde seine Kriegsschulden fast ganz los.' },
-    { q: 'Wer trug den größten Schaden?', o: ['Sparer, Rentner und Arbeiter', 'Die Besitzer großer Fabriken', 'Der Staat', 'Die Bauern'], a: 0, e: 'Wer Geld auf dem Konto hatte oder ein festes Einkommen, verlor am meisten.' },
-    { q: 'Was beendete die Hyperinflation, und wann?', o: ['Die D-Mark, 1948', 'Die Rentenmark, 15. November 1923', 'Der Euro, 2002', 'Die Reichsmark, 1914'], a: 1, e: 'Am 15. November 1923 wurde die Rentenmark eingeführt. Die Reichsmark folgte im Oktober 1924.' },
-    { q: 'Wie viele Papiermark entsprachen einer Rentenmark?', o: ['Zehn', 'Tausend', 'Eine Million', 'Eine Billion'], a: 3, e: 'Eine Rentenmark war eine Billion Papiermark (12 Nullen). Ein Dollar kostete 4,20 Rentenmark.' },
-    { q: 'Wie viel waren die Kriegsschulden des Staates (154 Milliarden Mark) nach der Umstellung noch wert?', o: ['15,4 Pfennige', '15,4 Millionen Mark', '154 Millionen Mark', '15,4 Milliarden Mark'], a: 0, e: 'Nur noch 15,4 Pfennige. Der Staat war der größte Gewinner.' }
-  ];
+  var Q = QUIZ;
   Q.forEach(function (x, i) { console.assert(x.a >= 0 && x.a < x.o.length && x.o.length >= 3, 'Quiz-Frage ' + (i + 1) + ' ungueltig'); });
 
   var quiz = $('#quiz');
@@ -244,10 +233,9 @@
     var render = function () {
       quiz.textContent = '';
       if (qi >= Q.length) {
-        var res = Q.length - 0;
-        var msg = score === res ? 'Perfekt! Du bist ein Inflations-Profi.' : score >= 7 ? 'Sehr gut! Du hast fast alles verstanden.' : score >= 4 ? 'Ordentlich! Scrolle noch einmal durch die Kapitel, dann klappt es besser.' : 'Das war noch nicht so gut. Scrolle noch einmal nach oben und versuche es erneut.';
+                var msg = score === Q.length ? 'Perfekt! Du bist ein Inflations-Profi.' : score >= 7 ? 'Sehr gut! Du hast fast alles verstanden.' : score >= 4 ? 'Ordentlich! Scrolle noch einmal durch die Kapitel, dann klappt es besser.' : 'Das war noch nicht so gut. Scrolle noch einmal nach oben und versuche es erneut.';
         quiz.appendChild(h('p', 'q-meta', 'Ergebnis'));
-        quiz.appendChild(h('div', 'q-score', score + ' von ' + res));
+        quiz.appendChild(h('div', 'q-score', score + ' von ' + Q.length));
         quiz.appendChild(h('p', '', msg));
         var again = h('button', 'btn', 'Nochmal spielen');
         again.type = 'button';
@@ -277,6 +265,7 @@
     render();
   }
 
-  /* ---------- Engine (Reveal + Pin) ---------- */
-  try { if (window.ScrollCraft) window.ScrollCraft.mount(document.body); } catch (e) { console.error(e); }
+  /* ---------- Reveal beim Scrollen ---------- */
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.08 });
+  $$('[data-rv]').forEach(function (e) { io.observe(e); });
 })();

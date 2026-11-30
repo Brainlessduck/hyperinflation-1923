@@ -6,7 +6,17 @@
   --paper:#d9d3c7; --paper-hi:#e6e0d3; --rule:#2a2420; --dark:#3b322b; --dark-ink:#e9e2d4;
   --fraktur:"UnifrakturMaguntia","Old English Text MT","Luminari",Georgia,serif;
 }
-html{scroll-behavior:smooth}
+@font-face{font-family:"UnifrakturMaguntia";src:url(fonts/UnifrakturMaguntia.ttf) format("truetype");font-display:swap}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;overflow-x:clip;font-family:var(--sc-font-text)}
+img,svg{display:block;max-width:100%}
+button{font:inherit;color:inherit}
+::selection{background:var(--sc-accent);color:var(--sc-accent-ink)}
+:focus-visible{outline:3px solid var(--sc-accent);outline-offset:3px}
+table,.saving .big,.bignum,.tag .t-n{font-variant-numeric:tabular-nums}
+html.js [data-rv]{opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s}
+html.js [data-rv].in{opacity:1;transform:none}
 body{font-size:1.2rem;line-height:1.7;background:var(--sc-canvas);color:var(--sc-ink);padding-bottom:5rem}
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.35;mix-blend-mode:multiply;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -149,7 +159,8 @@ table.prices td.f{color:var(--sc-accent);font-weight:700}
 
 /* ---- Hoehepunkt: dunkles Kapitel mit Preisschild ---- */
 .peak{background:var(--dark);color:var(--dark-ink);border-top:6px double #0f0c0a}
-.peak-stage{height:100svh;display:flex;flex-direction:column;justify-content:center;padding:0 1.25rem}
+.peak{height:560vh}
+.peak-stage{position:sticky;top:0;overflow:hidden;height:100svh;display:flex;flex-direction:column;justify-content:center;padding:0 1.25rem}
 @media(min-width:1180px){.peak-stage{padding-left:13rem;padding-right:0}}
 .peak .ch-no{color:#e0a38f}
 .peak h2{font-size:clamp(1.8rem,3.6vw,2.6rem);margin-bottom:1rem}
